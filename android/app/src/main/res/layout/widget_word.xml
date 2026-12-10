@@ -95,6 +95,26 @@
             android:textColor="#FFFFFF"
             android:textStyle="bold" />
 
+        <!-- English Korean words: up to 2 lines and smaller, so long phrases fit -->
+        <TextView
+            android:id="@+id/widget_word_en"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="64sp"
+            android:autoSizeMinTextSize="16sp"
+            android:autoSizeStepGranularity="2sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:gravity="bottom|start"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:text=""
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/widget_kana"
             android:layout_width="match_parent"
