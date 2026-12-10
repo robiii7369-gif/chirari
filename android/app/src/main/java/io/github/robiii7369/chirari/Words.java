@@ -22,12 +22,23 @@ final class Words {
 
     static final class Word {
         int id;
-        String pack, word, kana, romaji, type;
+        String pack, word, kana, romaji, type, learn;
         JSONObject meaning;
 
+        /** English Korean section: an English word with a Korean meaning (learn = "en"). */
+        boolean english() {
+            return "en".equals(learn);
+        }
+
         String meaningIn(String lang) {
+            if (english()) lang = "ko"; // English Korean words always show the Korean meaning
             String m = meaning.optString(lang, "");
             return m.isEmpty() ? meaning.optString("en", "") : m;
+        }
+
+        /** Part of speech: English words carry their own English label, e.g. "noun / verb". */
+        String pos(String lang) {
+            return english() ? type : posLabel(type, lang);
         }
     }
 
@@ -60,6 +71,7 @@ final class Words {
                     w.kana = o.optString("kana");
                     w.romaji = o.optString("romaji");
                     w.type = o.optString("type", "noun");
+                    w.learn = o.optString("learn", "ja");
                     w.meaning = o.getJSONObject("meaning");
                     list.add(w);
                 }
@@ -156,6 +168,7 @@ final class Words {
             case "factory": return "Factory";
             case "daily": return "Daily Life";
             case "care": return "Care work";
+            case "enko": return "English Korean";
             default: return "Konbini & Retail";
         }
     }

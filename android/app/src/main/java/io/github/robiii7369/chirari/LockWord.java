@@ -87,9 +87,9 @@ final class LockWord {
             String lang = Words.lang(ctx);
 
             SpannableStringBuilder title = new SpannableStringBuilder();
-            title.append(WordWidget.japanese(w.word));
+            title.append(WordWidget.wordText(w));
             if (!w.kana.equals(w.word)) title.append("   ").append(WordWidget.japanese(w.kana));
-            String text = w.meaningIn(lang) + "   (" + Words.posLabel(w.type, lang) + ")";
+            String text = w.meaningIn(lang) + "   (" + w.pos(lang) + ")";
             String label = Words.usingSaved(ctx) ? "My words" : Words.packName(w.pack);
 
             Intent next = new Intent(ctx, WordWidget.class).setAction(WordWidget.ACTION_NEXT);

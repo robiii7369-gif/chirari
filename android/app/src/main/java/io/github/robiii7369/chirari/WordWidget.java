@@ -88,12 +88,18 @@ public class WordWidget extends AppWidgetProvider {
         return s;
     }
 
-    /** "しゅっきん (noun)" with the bracket part a little smaller. */
+    /** The word itself: Japanese words get Japanese letter shapes, English words stay plain. */
+    static CharSequence wordText(Words.Word w) {
+        return w.english() ? w.word : japanese(w.word);
+    }
+
+    /** "しゅっきん (noun)" with the bracket part a little smaller; English words show only "(noun)". */
     private static CharSequence kanaLine(Words.Word w, String lang) {
+        if (w.english()) return "(" + w.pos(lang) + ")";
         SpannableStringBuilder b = new SpannableStringBuilder();
         b.append(w.kana.equals(w.word) ? new SpannableString(w.romaji) : japanese(w.kana));
         int start = b.length();
-        b.append("  (").append(Words.posLabel(w.type, lang)).append(")");
+        b.append("  (").append(w.pos(lang)).append(")");
         b.setSpan(new RelativeSizeSpan(0.8f), start, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return b;
     }
@@ -126,6 +132,7 @@ public class WordWidget extends AppWidgetProvider {
         int ink = style.ink;
         views.setTextColor(R.id.widget_pack, withAlpha(ink, 0.72f));
         views.setTextColor(R.id.widget_word, ink);
+        views.setTextColor(R.id.widget_word_en, ink);
         views.setTextColor(R.id.widget_kana, withAlpha(ink, 0.9f));
         views.setTextColor(R.id.widget_meaning, ink);
         views.setTextColor(R.id.widget_next, ink);
@@ -135,6 +142,10 @@ public class WordWidget extends AppWidgetProvider {
         views.setInt(R.id.widget_next, "setBackgroundResource", btn);
 
         // ---- text
+        // English words use their own text box: smaller and up to 2 lines, so long phrases fit
+        boolean english = w != null && w.english();
+        views.setViewVisibility(R.id.widget_word, english ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_word_en, english ? View.VISIBLE : View.GONE);
         if (w == null) {
             views.setTextViewText(R.id.widget_pack, "CHIRARI");
             views.setTextViewText(R.id.widget_word, japanese("ちらり"));
@@ -143,7 +154,8 @@ public class WordWidget extends AppWidgetProvider {
         } else {
             String label = Words.usingSaved(context) ? "My words" : Words.packName(w.pack);
             views.setTextViewText(R.id.widget_pack, label.toUpperCase(Locale.ROOT));
-            views.setTextViewText(R.id.widget_word, japanese(w.word));
+            if (english) views.setTextViewText(R.id.widget_word_en, w.word);
+            else views.setTextViewText(R.id.widget_word, japanese(w.word));
             views.setTextViewText(R.id.widget_kana, kanaLine(w, lang));
             views.setTextViewText(R.id.widget_meaning, w.meaningIn(lang));
         }
