@@ -95,7 +95,7 @@ jobs:
           make_latest: true
 
       # A copy on this repo's own Releases page. Once this repo is private, only its owner can see it.
-      # (Before the switch, this is also how phones on version 5 or older learn about the new version.)
+      # (Before the switch, this is also how phones on version 6 or older learn about the new version.)
       - name: Keep a copy on this repo's Releases page
         uses: softprops/action-gh-release@v2
         with:
