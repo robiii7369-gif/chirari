@@ -408,7 +408,7 @@ const PACKS = [
 /* storage: may be unavailable in some contexts, so always wrap */
 /* inside the Android app, window.ChirariAndroid is the native bridge (storage for the widget, audio) */
 const NATIVE = (typeof window.ChirariAndroid !== "undefined") ? window.ChirariAndroid : null;
-const APK_URL = "https://github.com/robiii7369-gif/chirari/releases/download/apk/chirari.apk";
+const APK_URL = "https://github.com/robiii7369-gif/chirari-updates/releases/download/apk/chirari.apk";
 const store = {
   get(k, d){
     try{ const v = localStorage.getItem("chirari:"+k); if(v !== null) return JSON.parse(v); }catch(e){}
