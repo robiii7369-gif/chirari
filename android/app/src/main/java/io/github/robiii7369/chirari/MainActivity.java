@@ -48,6 +48,9 @@ public class MainActivity extends Activity {
     private boolean ttsReady = false;
     private boolean japaneseMissing = false;
     private String pendingSpeech = null;
+    private boolean ttsStarted = false;   // the voice engine is up (even if the Japanese voice is missing)
+    private boolean ttsEnglish = false;   // the engine is currently set to English
+    private boolean pendingEnglish = false;
     private volatile String photoThumbCache = null;
     private boolean updateOffered = false;
     private boolean leavingForTask = false; // photo picker / settings: not "closing the app"
@@ -91,16 +94,20 @@ public class MainActivity extends Activity {
 
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
+                ttsStarted = true;
                 int r = tts.setLanguage(Locale.JAPAN);
                 japaneseMissing = (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED);
                 tts.setSpeechRate(0.85f);
                 ttsReady = !japaneseMissing;
-                if (ttsReady && pendingSpeech != null) {
+                if (pendingEnglish && pendingSpeech != null) {
+                    sayEnglish(pendingSpeech);
+                } else if (ttsReady && pendingSpeech != null) {
                     tts.speak(pendingSpeech, TextToSpeech.QUEUE_FLUSH, null, "chirari");
                 } else if (japaneseMissing && pendingSpeech != null) {
                     showVoiceTip();
                 }
                 pendingSpeech = null;
+                pendingEnglish = false;
             }
         });
 
@@ -355,6 +362,37 @@ public class MainActivity extends Activity {
         return photoThumbCache;
     }
 
+    // ---------------------------------------------------------------- voice
+
+    /** Back to the Japanese voice after an English word. */
+    private void useJapanese() {
+        if (!ttsEnglish) return;
+        tts.setLanguage(Locale.JAPAN);
+        tts.setSpeechRate(0.85f);
+        ttsEnglish = false;
+    }
+
+    /** English words (English Korean section) are read with the phone's English voice. */
+    private void sayEnglish(String text) {
+        if (!ttsStarted) {
+            pendingSpeech = text; // voice still starting: play as soon as it's ready
+            pendingEnglish = true;
+            return;
+        }
+        if (!ttsEnglish) {
+            int r = tts.setLanguage(Locale.US);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) r = tts.setLanguage(Locale.ENGLISH);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.setLanguage(Locale.JAPAN);
+                Toast.makeText(this, "Install an English voice in your phone's text-to-speech settings", Toast.LENGTH_LONG).show();
+                return;
+            }
+            tts.setSpeechRate(0.9f);
+            ttsEnglish = true;
+        }
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chirari");
+    }
+
     // ---------------------------------------------------------------- bridge
 
     /** Methods the web app can call as window.ChirariAndroid.xxx(...) */
@@ -374,13 +412,22 @@ public class MainActivity extends Activity {
         public void speak(String text) {
             runOnUiThread(() -> {
                 if (ttsReady) {
+                    useJapanese();
                     tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chirari");
                 } else if (japaneseMissing) {
                     showVoiceTip();
                 } else {
                     pendingSpeech = text; // voice still starting: play as soon as it's ready
+                    pendingEnglish = false;
                 }
             });
+        }
+
+        /** Speaks in another language: "en" for the English Korean words (anything else: Japanese). */
+        @JavascriptInterface
+        public void speakLang(String text, String lang) {
+            if (!"en".equals(lang)) { speak(text); return; }
+            runOnUiThread(() -> sayEnglish(text));
         }
 
         @JavascriptInterface
