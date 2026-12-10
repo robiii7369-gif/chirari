@@ -21,9 +21,11 @@ import java.nio.charset.StandardCharsets;
  * If there is no internet, or a download looks broken, the app keeps using the copy it already has.
  */
 final class Updater {
-    private static final String REPO = "https://raw.githubusercontent.com/robiii7369-gif/chirari/main/";
+    // Updates come from a small public repo (chirari-updates), so the main chirari repo can stay private.
+    // GitHub Actions copies index.html and the new APK there on every change (see .github/workflows/android.yml).
+    private static final String REPO = "https://raw.githubusercontent.com/robiii7369-gif/chirari-updates/main/";
     private static final String PAGE_URL = REPO + "index.html";
-    private static final String RELEASE = "https://github.com/robiii7369-gif/chirari/releases/download/apk/";
+    private static final String RELEASE = "https://github.com/robiii7369-gif/chirari-updates/releases/download/apk/";
     static final String APK_URL = RELEASE + "chirari.apk";
     private static final String VERSION_URL = RELEASE + "version.json";
     private static final String ASSET_URL = "file:///android_asset/index.html";

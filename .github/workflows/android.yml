@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+# This repo is private. Phones get updates from the small public repo below,
+# which only holds what phones download: index.html and the APK.
+env:
+  UPDATES_REPO: robiii7369-gif/chirari-updates
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -49,14 +54,56 @@ jobs:
           name: chirari-apk
           path: chirari.apk
 
-      - name: Publish the download link
+      # Live update: phones download index.html from the updates repo's main branch.
+      # UPDATES_TOKEN is a fine-grained token with "Contents: Read and write" on the updates repo only.
+      - name: Send the web app to the public updates repo
+        env:
+          UPDATES_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          if [ -z "$UPDATES_TOKEN" ]; then
+            echo "::error::The UPDATES_TOKEN secret is missing, so phones can't get this update."
+            exit 1
+          fi
+          git clone --depth 1 "https://x-access-token:${UPDATES_TOKEN}@github.com/${UPDATES_REPO}.git" updates
+          cd updates
+          git symbolic-ref HEAD refs/heads/main
+          cp ../index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "index.html did not change"
+          else
+            git commit -m "Update from chirari ${GITHUB_SHA::7}"
+            git push origin main
+          fi
+
+      - name: Publish the APK download on the public updates repo
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.UPDATES_REPO }}
+          token: ${{ secrets.UPDATES_TOKEN }}
+          tag_name: apk
+          target_commitish: main
+          name: Chirari for Android (test version)
+          body: |
+            Test version of Chirari with a real home-screen widget.
+            Download chirari.apk on an Android phone and allow the install when asked.
+          files: |
+            chirari.apk
+            version.json
+          make_latest: true
+
+      # A copy on this repo's own Releases page. Once this repo is private, only its owner can see it.
+      # (Before the switch, this is also how phones on version 6 or older learn about the new version.)
+      - name: Keep a copy on this repo's Releases page
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk
           name: Chirari for Android (test version)
           body: |
             Test version of Chirari with a real home-screen widget.
-            Download chirari.apk on an Android phone and allow the install when asked.
+            Public download: https://github.com/robiii7369-gif/chirari-updates/releases/download/apk/chirari.apk
           files: |
             chirari.apk
             version.json
